@@ -12,6 +12,7 @@ import {
   removePartFromTicket,
   updateTicketDetails,
 } from "@/lib/tickets/actions";
+import { collectPayment } from "@/lib/billing/actions";
 import { StatusBadge } from "@/components/status-badge";
 import { StatusSelect } from "@/components/status-select";
 import { CopyButton } from "@/components/copy-button";
@@ -61,7 +62,7 @@ export default async function TicketDetailPage({
     devices: { brand: string; model: string; imei: string | null; color: string | null } | null;
   };
 
-  const [historyRes, partsRes, availablePartsRes] = await Promise.all([
+  const [historyRes, partsRes, availablePartsRes, invoiceRes] = await Promise.all([
     supabase
       .from("ticket_status_history")
       .select("id, to_status, created_at")
@@ -79,6 +80,11 @@ export default async function TicketDetailPage({
       .eq("is_active", true)
       .gt("quantity", 0)
       .order("name"),
+    supabase
+      .from("invoices")
+      .select("id, status, total, labor_amount, discount")
+      .eq("ticket_id", t.id)
+      .maybeSingle(),
   ]);
 
   const history = historyRes.data ?? [];
@@ -100,9 +106,14 @@ export default async function TicketDetailPage({
   const partsTotal = usedParts.reduce((sum, p) => sum + p.quantity * Number(p.unit_price_at_time), 0);
 
   const canEditParts = ctx.role !== "cashier";
+  const canBill = ctx.role === "owner" || ctx.role === "cashier";
+  const invoice = invoiceRes.data as
+    | { id: string; status: string; total: number; labor_amount: number; discount: number }
+    | null;
 
   const boundUpdateDetails = updateTicketDetails.bind(null, locale, t.id);
   const boundAddPart = addPartToTicket.bind(null, locale, t.id, t.branch_id);
+  const boundCollect = collectPayment.bind(null, locale, t.id);
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -249,6 +260,57 @@ export default async function TicketDetailPage({
               </form>
             )}
           </Card>
+
+          {/* Invoice & payment */}
+          {canBill && (
+            <Card className="no-print">
+              <CardHeader>
+                <CardTitle>{dict.billing.title}</CardTitle>
+                {invoice?.status === "paid" && (
+                  <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-700">
+                    {dict.billing.paid} · {formatMoney(invoice.total, locale)} {dict.common.sar}
+                  </span>
+                )}
+              </CardHeader>
+
+              {invoice?.status !== "paid" && (
+                <form action={boundCollect} className="space-y-4">
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    <div>
+                      <Label htmlFor="labor">{dict.billing.labor}</Label>
+                      <Input
+                        id="labor"
+                        name="labor"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        dir="ltr"
+                        defaultValue={t.estimated_cost != null ? Math.max(0, t.estimated_cost - partsTotal) : 0}
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="discount">{dict.billing.discount}</Label>
+                      <Input id="discount" name="discount" type="number" min="0" step="0.01" dir="ltr" defaultValue="0" />
+                    </div>
+                    <div>
+                      <Label htmlFor="method">{dict.billing.method}</Label>
+                      <Select id="method" name="method" defaultValue="cash">
+                        <option value="cash">{dict.billing.cash}</option>
+                        <option value="card">{dict.billing.card}</option>
+                        <option value="transfer">{dict.billing.transfer}</option>
+                      </Select>
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-sm text-slate-500">
+                      {dict.billing.partsAmount}: {formatMoney(partsTotal, locale)} {dict.common.sar}
+                    </span>
+                    <Button type="submit">{dict.billing.collect}</Button>
+                  </div>
+                </form>
+              )}
+            </Card>
+          )}
         </div>
 
         {/* Side column */}

@@ -172,6 +172,19 @@
     "empty": "No customers yet.",
     "searchPlaceholder": "Search by name or phone"
   },
+  "billing": {
+    "title": "Invoice & payment",
+    "labor": "Labor",
+    "discount": "Discount",
+    "partsAmount": "Parts",
+    "method": "Payment method",
+    "cash": "Cash",
+    "card": "Card",
+    "transfer": "Transfer",
+    "collect": "Collect payment",
+    "paid": "Paid",
+    "totalDue": "Total due"
+  },
   "reports": {
     "title": "Reports",
     "revenue": "Revenue",

@@ -172,6 +172,19 @@
     "empty": "لا يوجد عملاء بعد.",
     "searchPlaceholder": "ابحث بالاسم أو الجوال"
   },
+  "billing": {
+    "title": "الفاتورة والدفع",
+    "labor": "أجرة العمل",
+    "discount": "الخصم",
+    "partsAmount": "القطع",
+    "method": "طريقة الدفع",
+    "cash": "نقدي",
+    "card": "شبكة",
+    "transfer": "تحويل",
+    "collect": "تحصيل الدفعة",
+    "paid": "مدفوعة",
+    "totalDue": "الإجمالي المستحق"
+  },
   "reports": {
     "title": "التقارير",
     "revenue": "الإيرادات",
