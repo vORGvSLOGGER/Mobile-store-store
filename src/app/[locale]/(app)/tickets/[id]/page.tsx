@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import QRCode from "qrcode";
@@ -96,7 +96,11 @@ export default async function TicketDetailPage({
   }[];
   const availableParts = availablePartsRes.data ?? [];
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+  // Prefer the live request host so tracking links work on any domain.
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host");
+  const proto = h.get("x-forwarded-proto") ?? "https";
+  const siteUrl = host ? `${proto}://${host}` : (process.env.NEXT_PUBLIC_SITE_URL ?? "");
   const trackUrl = `${siteUrl}/${locale}/track/${t.public_token}`;
   const qrDataUrl = await QRCode.toDataURL(trackUrl, { margin: 1, width: 160 });
 
